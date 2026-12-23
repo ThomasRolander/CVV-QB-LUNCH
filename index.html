@@ -33,7 +33,7 @@ var q = new URLSearchParams(location.search);
 var params = new URLSearchParams({ meeting: q.get('meeting') || '', code: q.get('code') || '' });
 var msg = document.getElementById('msg'), when = document.getElementById('when');
 var buttons = [document.getElementById('Yes'), document.getElementById('No')];
-var saved = '';
+var saved = '', name = '';
 
 // No cookies are sent, so it does not matter whether, or how, the visitor is signed in to Google.
 function ask(url, options) {
@@ -45,7 +45,14 @@ function load() { return ask(SCRIPT_URL + '?' + params, {}); }
 function show() {
   buttons.forEach(function (b) { b.hidden = b.disabled = false; b.className = b.id === saved ? 'on' : ''; });
 }
-function said() { return saved === 'Yes' ? 'You are down as YES, attending.' : 'You are down as NO, not attending.'; }
+function thanks() {
+  return saved === 'Yes' ? 'Thank you, ' + name + '! We look forward to seeing you.' :
+    'Thank you, ' + name + '. We will record you as a Call-In. We hope to see you next time.';
+}
+function earlier() {
+  return (saved === 'Yes' ? "You told us you're coming." : "You told us you can't make it.") +
+    ' Changed your mind? Tap the other button.';
+}
 
 load().catch(load).then(function (d) {
   if (!d.ok) {
@@ -58,7 +65,8 @@ load().catch(load).then(function (d) {
     when.appendChild(el);
   });
   saved = d.answer;
-  msg.textContent = saved ? said() + ' Tap the other button to change it.' : 'Hello ' + d.name + ', will you attend?';
+  name = d.name;
+  msg.textContent = saved ? earlier() : 'Hello ' + name + ', will you attend?';
   show();
 }).catch(function () {
   msg.textContent = 'Sorry, this page could not load. Please try again in a minute, or reply to the email.';
@@ -74,7 +82,7 @@ buttons.forEach(function (b) {
       if (!d.ok) throw new Error('refused');
       saved = d.answer;
       show();
-      msg.textContent = 'Thank you! ' + said() + ' You can close this page.';
+      msg.textContent = thanks();
     }).catch(function () {
       show();
       msg.textContent = 'Sorry, we could not confirm your answer. Please try again, or reply to the email.';
